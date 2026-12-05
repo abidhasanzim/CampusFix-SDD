@@ -1,0 +1,113 @@
+-- ============================================================
+-- FR-008 formal model: a technician must never be double-booked
+--
+-- Requirement being formalized (FR-008, "Assign and schedule"):
+-- "As a facilities supervisor, I want to assign or reassign a work
+-- order by trade, availability, and workload, with a visit window,
+-- so that technicians know what to do and residents receive valid
+-- entry notices. Assignment and scheduling are atomic: neither is
+-- committed without technician and visit window. A changed window
+-- cancels its old entry notice and generates a new one;
+-- reassignment is recorded and old/new technicians notified."
+--
+-- The sentence "assign ... by trade, availability, and workload"
+-- implies a technician who is already committed to a visit window
+-- is not "available" for an overlapping one, but spec.md never
+-- states this as an explicit rule. This model makes that rule
+-- explicit and checks whether it is syntactically and semantically
+-- coherent (see write-up for what the exercise exposed).
+--
+-- ASSUMPTIONS NOT STATED IN spec.md (see submission write-up):
+-- 1. A technician may not be assigned to two visit windows whose
+--    time ranges overlap ("availability" == no double-booking).
+-- 2. Visit windows are half-open integer-hour intervals [start,end):
+--    "end" is exclusive, so a visit that ends at hour 4 and one that
+--    starts at hour 4 for the same technician are back-to-back, not
+--    overlapping, and are both allowed.
+-- 3. Time is modeled as natural numbers (hours since some epoch);
+--    timezone/UTC-vs-Central conversion (NFR-17) is out of scope.
+-- 4. A WorkOrder is reduced to (id, technician, start, end); trade
+--    matching, workload balancing, and linked-request bookkeeping
+--    are not part of the overlap relationship being tested.
+-- 5. Campuses are modeled as a single pool of technicians; the
+--    per-campus separation of NFR-13 is out of scope for this model.
+-- 6. Reassignment is modeled as remove-then-safeAdd rather than one
+--    primitive op; "atomic" (sentence 2 of FR-008) is read here as
+--    "technician and window are set together," not as a two-phase
+--    commit protocol, since the spec does not describe one.
+-- ============================================================
+
+mod! FR008-NO-DOUBLE-BOOKING {
+  protecting(NAT)
+
+  -- --- entities -------------------------------------------------
+  -- WorkOrder = (id, assigned technician, visit-window start, end)
+  -- from FR-008 sentence 1: "assign ... a work order ... with a
+  -- visit window" and the domain model's workOrderNumber/assigned
+  -- technician/visitWindow fields.
+  [WorkOrder]
+  op mkWO : Nat Nat Nat Nat -> WorkOrder
+
+  op woId    : WorkOrder -> Nat
+  op woTech  : WorkOrder -> Nat
+  op woStart : WorkOrder -> Nat
+  op woEnd   : WorkOrder -> Nat
+
+  vars I T S E : Nat
+  eq woId(mkWO(I,T,S,E))    = I .
+  eq woTech(mkWO(I,T,S,E))  = T .
+  eq woStart(mkWO(I,T,S,E)) = S .
+  eq woEnd(mkWO(I,T,S,E))   = E .
+
+  -- a technician's full set of assigned work orders ("the schedule")
+  -- from FR-008 sentence 1: "availability and workload" are judged
+  -- against everything a technician is already assigned to.
+  [WOList]
+  op nil   : -> WOList
+  op _;_   : WorkOrder WOList -> WOList
+
+  -- --- the requirement --------------------------------------------
+  -- overlaps: two work orders conflict only if they share a
+  -- technician (FR-008 sentence 1, "availability") AND their
+  -- half-open time windows intersect (assumption 2 above).
+  op overlaps : WorkOrder WorkOrder -> Bool
+  vars W1 W2 : WorkOrder
+  eq overlaps(W1,W2)
+    = (woTech(W1) == woTech(W2))
+      and (woStart(W1) < woEnd(W2))
+      and (woStart(W2) < woEnd(W1)) .
+
+  -- does a candidate work order conflict with anything already
+  -- on the schedule? (FR-008 sentence 1: checked against the whole
+  -- existing workload, not just one other work order)
+  op conflictsWith : WorkOrder WOList -> Bool
+  var W : WorkOrder
+  var L : WOList
+  eq conflictsWith(W, nil)   = false .
+  eq conflictsWith(W, W1 ; L) = overlaps(W,W1) or conflictsWith(W,L) .
+
+  -- the Boolean that is true exactly when the requirement holds for
+  -- a whole collection of work orders: no technician is
+  -- double-booked anywhere in the schedule.
+  op noDoubleBooking : WOList -> Bool
+  eq noDoubleBooking(nil)    = true .
+  eq noDoubleBooking(W ; L)  = (not conflictsWith(W,L)) and noDoubleBooking(L) .
+
+  -- --- operators that keep the invariant ---------------------------
+  -- safeAdd: FR-008 sentence 2, "neither is committed without
+  -- technician and visit window" -- a new assignment is only
+  -- committed to the schedule if it keeps noDoubleBooking true;
+  -- otherwise the schedule is left unchanged (the supervisor's
+  -- attempted assignment is rejected, as in AC-006's rejection of
+  -- an invalid window).
+  op safeAdd : WorkOrder WOList -> WOList
+  eq safeAdd(W,L) = if conflictsWith(W,L) then L else (W ; L) fi .
+
+  -- remove: FR-008 sentence 3 / FR-011's transfer, "reassignment is
+  -- recorded and old/new technicians notified" -- removing a work
+  -- order from the schedule (e.g. because it is being transferred
+  -- away from this technician) by its id.
+  op remove : Nat WOList -> WOList
+  eq remove(I, nil)     = nil .
+  eq remove(I, W ; L)   = if woId(W) == I then remove(I,L) else (W ; remove(I,L)) fi .
+}

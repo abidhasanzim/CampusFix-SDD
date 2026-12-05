@@ -1,0 +1,72 @@
+
+-- loading standard prelude
+processing input : /Users/zerinshaimameem/Desktop/CampusFix/CampusFix-SDD/formal/fr-008-reduce-commands.cafe
+-- reading in file  : ./fr-008-no-double-booking.cafe
+
+processing input : /Users/zerinshaimameem/Desktop/CampusFix/CampusFix-SDD/formal/fr-008-no-double-booking.cafe
+
+-- defining module! FR008-NO-DOUBLE-BOOKING
+-- reading in file  : nat
+
+processing input : /opt/homebrew/opt/cafeobj-sbcl/share/cafeobj-1.6/lib/nat.cafe
+
+-- defining module! NAT
+-- reading in file  : nznat
+
+processing input : /opt/homebrew/opt/cafeobj-sbcl/share/cafeobj-1.6/lib/nznat.cafe
+
+-- defining module! NZNAT
+-- reading in file  : bool
+
+processing input : /opt/homebrew/opt/cafeobj-sbcl/share/cafeobj-1.6/lib/bool.cafe
+
+processing input : /opt/homebrew/opt/cafeobj-sbcl/share/cafeobj-1.6/lib/base_bool.cafe
+
+processing input : /opt/homebrew/opt/cafeobj-sbcl/share/cafeobj-1.6/lib/truth.cafe
+
+-- defining module! TRUTH
+-- reading in file  : truth
+
+-- done reading in file: truth
+
+-- defining module* BASE-BOOL
+-- reading in file  : eql
+
+processing input : /opt/homebrew/opt/cafeobj-sbcl/share/cafeobj-1.6/lib/eql.cafe
+
+-- defining module! EQL
+-- done reading in file: eql
+
+processing input : /opt/homebrew/opt/cafeobj-sbcl/share/cafeobj-1.6/lib/sys_bool.cafe
+
+-- defining module! BOOL
+-- done reading in file: bool
+
+-- done reading in file: nznat
+
+-- done reading in file: nat
+
+-- done reading in file: ./fr-008-no-double-booking.cafe
+
+-- opening module FR008-NO-DOUBLE-BOOKING
+-- reduce in %FR008-NO-DOUBLE-BOOKING : (noDoubleBooking(sched1)):Bool
+(true):Bool
+(0.0000 sec for parse, 0.0001 sec for 26 rewrites + 42 matches)
+-- reduce in %FR008-NO-DOUBLE-BOOKING : (noDoubleBooking(sched2)):Bool
+(true):Bool
+(0.0000 sec for parse, 0.0000 sec for 26 rewrites + 40 matches)
+-- reduce in %FR008-NO-DOUBLE-BOOKING : (noDoubleBooking(sched3)):Bool
+(false):Bool
+(0.0000 sec for parse, 0.0000 sec for 26 rewrites + 42 matches)
+-- reduce in %FR008-NO-DOUBLE-BOOKING : (noDoubleBooking(sched4)):Bool
+(false):Bool
+(0.0000 sec for parse, 0.0000 sec for 26 rewrites + 41 matches)
+-- reduce in %FR008-NO-DOUBLE-BOOKING : (safeAdd(mkWO(3,10,2,6),sched2)):WOList
+(mkWO(1,10,0,4) ; (mkWO(2,10,4,8) ; nil)):WOList
+(0.0000 sec for parse, 0.0000 sec for 32 rewrites + 51 matches)
+-- reduce in %FR008-NO-DOUBLE-BOOKING : (safeAdd(mkWO(3,10,8,10),sched2)):WOList
+(mkWO(3,10,8,10) ; (mkWO(1,10,0,4) ; (mkWO(2,10,4,8) ; nil))):WOList
+(0.0000 sec for parse, 0.0000 sec for 32 rewrites + 42 matches)
+-- reduce in %FR008-NO-DOUBLE-BOOKING : (remove(1,sched2)):WOList
+(mkWO(2,10,4,8) ; nil):WOList
+(0.0000 sec for parse, 0.0000 sec for 10 rewrites + 13 matches)[Leaving CafeOBJ]
