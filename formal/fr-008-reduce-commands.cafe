@@ -1,0 +1,54 @@
+in ./fr-008-no-double-booking.cafe
+
+open FR008-NO-DOUBLE-BOOKING .
+
+-- --- test schedules --------------------------------------------
+
+-- accepted case 1: two different technicians (10 and 20) whose
+-- visit windows overlap in clock time. Different technicians may
+-- be at two rooms at once, so this must hold.
+op sched1 : -> WOList .
+eq sched1 = mkWO(1,10,0,4) ; mkWO(2,20,2,6) ; nil .
+red noDoubleBooking(sched1) .
+-- expected: true  (different technicians, overlap is irrelevant)
+
+-- accepted case 2 (back-to-back): technician 10 finishes a visit
+-- at hour 4 and starts the next visit at hour 4. Half-open windows
+-- (assumption 2) mean this is NOT an overlap.
+op sched2 : -> WOList .
+eq sched2 = mkWO(1,10,0,4) ; mkWO(2,10,4,8) ; nil .
+red noDoubleBooking(sched2) .
+-- expected: true  (back-to-back is allowed)
+
+-- rejected case (overlapping): technician 10 is assigned a visit
+-- window [0,4) and another window [2,6) that genuinely overlaps it.
+op sched3 : -> WOList .
+eq sched3 = mkWO(1,10,0,4) ; mkWO(2,10,2,6) ; nil .
+red noDoubleBooking(sched3) .
+-- expected: false  (same technician, overlapping windows)
+
+-- rejected case (identical double-booking): technician 10 is
+-- assigned the exact same window twice.
+op sched4 : -> WOList .
+eq sched4 = mkWO(1,10,0,4) ; mkWO(2,10,0,4) ; nil .
+red noDoubleBooking(sched4) .
+-- expected: false  (same technician, fully overlapping windows)
+
+-- --- safeAdd / remove behavior -----------------------------------
+
+-- attempting to add a conflicting work order (tech 10, [2,6), which
+-- overlaps tech 10's existing [0,4)) must leave the schedule
+-- unchanged -- the assignment is rejected, nothing is committed.
+red safeAdd(mkWO(3,10,2,6), sched2) .
+-- expected: mkWO(1,10,0,4) ; mkWO(2,10,4,8) ; nil   (unchanged)
+
+-- adding a non-conflicting work order (tech 10, [8,10), back-to-back
+-- with the existing [4,8)) must be committed to the schedule.
+red safeAdd(mkWO(3,10,8,10), sched2) .
+-- expected: mkWO(3,10,8,10) ; mkWO(1,10,0,4) ; mkWO(2,10,4,8) ; nil
+
+-- removing work order 1 from sched2 leaves only work order 2.
+red remove(1, sched2) .
+-- expected: mkWO(2,10,4,8) ; nil
+
+close
